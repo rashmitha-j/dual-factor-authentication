@@ -1,0 +1,13 @@
+{
+  "model_path": "models/eye_cnn.pkl",
+  "dataset_path": "F:/eye_liveness/dataset",
+  "camera_idx": 0,
+  "challenges": 3,
+  "timeout": 20,
+  "epochs": 15,
+  "batch_size": 64,
+  "lr": 0.001,
+  "max_per_class": 0,
+  "detector": "auto",
+  "eye_size": 24
+}
