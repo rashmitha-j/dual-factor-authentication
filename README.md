@@ -1,219 +1,277 @@
-# Eye Blink Challenge-Response Liveness Verification System
-![Python](https://img.shields.io/badge/Python-3.10-blue)
+# Dual-Factor Authentication System
+
+![Python](https://img.shields.io/badge/Python-3.11-blue)
 ![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-green)
 ![MediaPipe](https://img.shields.io/badge/MediaPipe-Face%20Tracking-orange)
+![SQLite](https://img.shields.io/badge/Database-SQLite-blue)
 ![License](https://img.shields.io/badge/License-MIT-brightgreen)
 
-**Python · NumPy . CNN · MediaPipe · OpenCV · MRL Eye Dataset**
-
----
+A Python-based authentication system combining password verification, facial recognition, and eye-blink liveness verification.
 
 ## Overview
 
-The Eye Blink Challenge–Response Liveness Verification System is an active biometric authentication framework that combines **CNN-based eye state classification**, **MediaPipe facial landmark tracking**, and **randomized challenge–response verification** to distinguish genuine users from presentation attacks such as printed photographs and replay videos.
+The Dual-Factor Authentication System extends an existing eye-blink liveness verification project by integrating password-based authentication with facial biometric verification.
 
-Unlike passive liveness detection methods, the system actively challenges the user with randomized blink and gaze tasks, making spoofing attacks significantly more difficult.
+The system requires users to pass two authentication factors:
 
----
+1. **Knowledge factor:** A registered password.
+2. **Biometric factor:** Facial recognition combined with an active eye-blink liveness challenge.
 
-## Pipeline
+The system also provides user registration, encrypted biometric storage, login history, and a graphical dashboard.
 
-```
-MRL Eye Dataset
-      ↓
-CNN Training  (EyeStateCNN — open / closed eye classifier)
-      ↓
-Camera Frame
-      ↓
-Face Landmark Detection  (MediaPipe FaceLandmarker — 478 points)
-      ↓
-Extract Eye Region       (tight crop + CLAHE normalisation)
-      ↓
-CNN Prediction           (per-eye open/closed probability)
-      ↓
-Blink Detection          (CNN + EAR fusion state machine)
-      ↓
-Random Challenge         (7 types, randomised non-repeating sequence)
-      ↓
-Liveness Verification    (pass / fail + confidence score)
-```
+## Features
 
----
+- User registration with name, email, and password.
+- Secure password hashing using Python's scrypt.
+- Face enrollment using a webcam.
+- Facial recognition using OpenCV YuNet and SFace models.
+- Eye-blink challenge-response liveness verification.
+- CNN-based eye-state classification.
+- MediaPipe facial landmark detection.
+- Encrypted facial biometric templates using Fernet.
+- SQLite database for user information.
+- Login history with success and failure records.
+- Tkinter graphical dashboard.
 
-## Quick Start
+## Authentication Workflow
 
-```bash
-# 1. Install dependencies
-pip install numpy scipy opencv-python mediapipe Pillow matplotlib scikit-learn
-# Windows: double-click setup_windows.bat
-
-# 2. Train CNN (synthetic data — no dataset download needed)
-python main.py --mode train --synthetic
-
-# 3. Run demo (animated simulation, no camera)
-python main.py --mode demo
-
-# 4. Run live verification (webcam)
-python main.py
-
-# 5. Run on a video file
-python main.py --mode video --input recording.mp4
-```
-
----
-
-## MRL Eye Dataset (recommended for real accuracy)
-
-Download from: **http://mrl.cs.vsb.cz/eyedataset**
-
-```bash
-python main.py --mode train --data path/to/mrl_eye_dataset --epochs 20
-python main.py
-```
-
-Dataset: 84,898 images · 37 subjects · 24×24 grayscale PGM/PNG  
-Labels encoded in filename: `[subject]_[glasses]_[reflections]_[eye_state]_[gaze]`  
-`eye_state`: 0 = closed, 1 = open
-
----
-
-## CNN Architecture  (`cnn/model.py`)
-
-```
-Input (1, 24, 24) — grayscale normalised [0, 1]
-
-Block 1:  Conv2D(1→32, 3×3) → BatchNorm → ReLU → MaxPool(2) → Dropout(0.25)
-Block 2:  Conv2D(32→64, 3×3) → BatchNorm → ReLU → MaxPool(2) → Dropout(0.25)
-Block 3:  Conv2D(64→128, 3×3) → BatchNorm → ReLU → MaxPool(2)
-
-Classifier:  Flatten → Dense(1152→256) → ReLU → Dropout(0.5) → Dense(256→2)
-
-Output:  logits [closed_score, open_score]
+```text
+       START
+         |
+         v
+   User Registration
+         |
+         v
+   Store User Details
+         |
+         v
+      LOGIN
+         |
+         v
+   Enter Email and Password
+         |
+         v
+   Verify Password
+         |
+         v
+   Recognize Registered Face
+         |
+         v
+   Eye-Blink Liveness Check
+         |
+         v
+    All Checks Passed?
+       /       \
+     YES        NO
+      |          |
+      v          v
+  Grant Access  Reject Login
+      |
+      v
+  Save Login History
 ```
 
-Implemented in **pure NumPy + SciPy** — no TensorFlow or PyTorch needed.  
-Trained with Adam + cosine annealing LR schedule.
+## Technologies Used
 
----
-
-## Challenge Types
-
-| Challenge      | Detection Method                          |
-|----------------|-------------------------------------------|
-| Blink ×1       | CNN closed→open edge + EAR confirmation   |
-| Blink ×2       | 2× blink events with debounce             |
-| Blink ×3       | 3× blink events                           |
-| Slow blink     | Closed duration 250–1800 ms               |
-| Look left      | Iris-proxy gaze held 14+ frames           |
-| Look right     | Iris-proxy gaze held 14+ frames           |
-| Open wide      | EAR > 0.34 held 22+ frames               |
-
----
+| Category             | Technologies   |
+| -------------------- | -------------- |
+| Programming Language | Python         |
+| Computer Vision      | OpenCV         |
+| Face Detection       | YuNet          |
+| Face Recognition     | SFace          |
+| Liveness Detection   | CNN, MediaPipe |
+| Database             | SQLite         |
+| Password Security    | Scrypt         |
+| Biometric Encryption | Fernet         |
+| GUI                  | Tkinter        |
+| Testing              | unittest       |
 
 ## Project Structure
 
-```
-eye_liveness/
-│
-├── main.py                         ← Entry point 
-├── train.py                        ← CNN training loop
-│
-├── cnn/
-│   ├── layers.py                   ← Conv2D, BatchNorm, ReLU, MaxPool, Dense …
-│   ├── model.py                    ← EyeStateCNN, Adam, CosineAnnealing
-│   └── dataset.py                  ← MRLDataset, SyntheticDataset, DataLoader, Augmentor
-│
-├── pipeline/
-│   ├── landmark_detector.py        ← MediaPipe FaceLandmarker + Haar fallback
-│   ├── blink_detector.py           ← CNN+EAR fusion blink state machine
-│   └── verifier.py                 ← Session orchestrator → SessionResult
-│
-├── challenge/
-│   └── engine.py                   ← ChallengeEngine (random) + ChallengeEvaluator
-│
-├── utils/
-│   └── overlay.py                  ← OpenCV HUD: eye crops, EAR gauge, challenge panel
-│
-├── demos/
-│   └── simulation.py               ← Camera-free animated demo
-│
-├── tests/
-│   └── test_all.py                 ← 25 unit tests
-│
+```text
+dual-factor-authentication/
+|
+├── face_auth/
+│   ├── database.py
+│   ├── face_recognizer.py
+│   ├── register.py
+│   ├── login.py
+│   ├── login_history.py
+│   └── dashboard.py
+|
 ├── models/
-│   ├── eye_cnn.pkl                 ← Saved CNN weights (after training)
-│   └── face_landmarker.task        ← MediaPipe model (auto-downloaded)
-│
+│   └── face_auth/
+│       ├── face_detection_yunet_2023mar.onnx
+│       └── face_recognition_sface_2021dec.onnx
+|
+├── pipeline/
+├── cnn/
+├── challenge/
+├── dataset/
+├── demos/
+├── docs/
+├── tests/
+│   ├── test_all.py
+│   └── test_face_auth_database.py
+|
+├── app.py
+├── main.py
+├── train.py
 ├── requirements.txt
-└── setup_windows.bat
+├── .gitignore
+└── README.md
 ```
 
----
+## Installation and Setup
 
-## CLI Reference
+### 1. Clone the repository
 
-```
-python main.py [options]
-
-Modes:
-  --mode verify     Live webcam verification (default)
-  --mode train      Train the CNN
-  --mode demo       Animated simulation (no camera needed)
-  --mode video      Verify from video file (--input required)
-
-Training:
-  --data PATH       MRL dataset root directory
-  --synthetic       Use synthetic training data
-  --epochs N        Training epochs (default 15)
-  --batch N         Batch size (default 64)
-  --lr FLOAT        Learning rate (default 0.001)
-  --n-synth N       Synthetic samples (default 4000)
-
-Verification:
-  --model PATH      CNN weights path (default models/eye_cnn.pkl)
-  --challenges N    Challenges per session (default 3)
-  --timeout N       Seconds per challenge (default 15)
-  --camera N        Camera device index (default 0)
-  --no-display      Headless mode (no OpenCV window)
+```bash
+git clone https://github.com/rashmitha-j/dual-factor-authentication.git
+cd dual-factor-authentication
 ```
 
----
+### 2. Create a virtual environment
 
-## Key Design Decisions
+```bash
+python -m venv .venv
+```
 
-**Why pure-NumPy CNN?**  
-Eliminates the TensorFlow/PyTorch install barrier. The 24×24 MRL images make
-inference <2 ms per crop on CPU even without vectorisation.
+### 3. Activate the environment
 
-**Why CNN + EAR fusion?**  
-CNN alone can fail in low-contrast lighting; EAR alone is sensitive to face
-angle. Fusing both signals (disagreement → fall back to EAR) improves
-robustness without adding latency.
+Windows PowerShell:
 
-**Why MediaPipe FaceLandmarker?**  
-478-point model gives sub-pixel iris localisation for accurate gaze detection.
-Falls back to OpenCV Haar automatically if the model file is unavailable.
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
 
-**Anti-spoofing entropy:**  
-7 challenge types × non-repeating 3-slot selection = log₂(7×6×5) ≈ 7.9 bits
-per session. Combine with a server-side nonce for replay protection.
+### 4. Install dependencies
 
----
+```bash
+pip install -r requirements.txt
+```
 
-## 👨‍💻 Author
+### 5. Launch the application
 
-**Parthan VA**
+```bash
+python face_auth/dashboard.py
+```
+
+## How to Use
+
+1. Open the application dashboard.
+2. Select Register and enter your name, email, and password.
+3. Complete facial enrollment using your webcam.
+4. Return to the dashboard and select Login.
+5. Enter your registered email and password.
+6. Complete facial recognition.
+7. Complete the randomized eye-blink liveness challenge.
+8. Access is granted only when all required checks pass.
+9. View previous login attempts in Login History.
+
+## Eye-Blink Liveness Verification
+
+The original liveness component uses:
+
+- CNN-based open and closed eye classification.
+- MediaPipe FaceLandmarker with 478 facial landmarks.
+- Eye Aspect Ratio (EAR).
+- Blink detection and state-machine logic.
+- Randomized challenge-response verification.
+
+Supported challenge types include:
+
+- Single blink.
+- Double blink.
+- Triple blink.
+- Slow blink.
+- Look left.
+- Look right.
+- Open eyes wide.
+
+## Facial Recognition
+
+The authentication extension uses:
+
+- YuNet for face detection.
+- SFace for facial feature extraction.
+- Normalized facial embeddings.
+- Cosine similarity for comparing registered and login facial templates.
+
+The face recognition threshold is a preliminary project setting and requires further calibration with multiple users and test conditions.
+
+## Database and Security
+
+The SQLite database stores:
+
+- User details.
+- Password hashes and salts.
+- Encrypted facial biometric templates.
+- Login history.
+
+Security measures implemented:
+
+- Password hashing using scrypt.
+- Biometric template encryption using Fernet.
+- Parameterized SQL queries.
+- Separate storage of biometric encryption key and database file.
+- Git ignore rules for local user data and secrets.
+
+**Security note:** This is an academic prototype, not a production-certified authentication solution. The encryption key is stored locally, face matching thresholds require calibration, and blink challenges do not guarantee protection against sophisticated spoofing attacks. Production deployment would require stronger key management, rate limiting, additional anti-spoofing evaluation, and independent security testing.
+
+## Testing
+
+Run the authentication database tests:
+
+```bash
+python -m unittest tests.test_face_auth_database -v
+```
+
+Run the original liveness test suite:
+
+```bash
+python tests/test_all.py
+```
+
+Check installed dependencies:
+
+```bash
+pip check
+```
+
+Current verified results:
+
+- Authentication database tests: 5 passed.
+- Original liveness test suite: 1 passed.
+- Dependency check: No broken requirements found.
+
+These results reflect the tests currently executed, not complete security validation.
+
+## Original Project Attribution
+
+This project extends the original Eye Blink Challenge-Response Liveness Verification System.
+
+**Original Author: Parthan VA**
 
 M.Tech Information Security
-
 College of Engineering Trivandrum (CET)
 
 GitHub: https://github.com/parthan2001
 
----
+Original repository: https://github.com/parthan2001/dual-factor-authentication
 
-## 📄 License
+The original project's code and contributions retain their original attribution and licensing. Additional authentication features were developed as an extension.
 
-This project is licensed under the MIT License.
+## License
 
+This project retains the original MIT License. See the `LICENSE` file for details.
 
+## Future Improvements
+
+- Email verification and password reset.
+- Account lockout and login rate limiting.
+- Improved facial recognition threshold calibration.
+- Stronger biometric key management.
+- Additional automated integration tests.
+- Better anti-spoofing evaluation.
+- Deployment with secure server-side authentication.

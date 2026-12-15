@@ -105,9 +105,8 @@ def print_result(result):
     print()
     return 0 if result.passed else 1
 
-
 def main():
-    _banner()
+    # _banner()
     args = parse_args()
 
     os.makedirs("models", exist_ok=True)

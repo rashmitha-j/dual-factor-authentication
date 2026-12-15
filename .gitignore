@@ -1,0 +1,37 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local databases and user data
+face_auth/users.db
+face_auth/*.db
+*.sqlite
+*.sqlite3
+
+# Biometric secrets and templates
+face_auth/.biometric.key
+face_auth/biometric_data/
+face_auth/face_templates/
+face_auth/*.npy
+
+# Logs
+*.log
+
+# Environment secrets
+.env
+.env.*
+
+# IDE files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
